@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.main
 import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
+import com.v2ray.ang.iprotator.IpRotationConfig
 
 /** Locale-neutral state formatted only when it reaches the main UI. */
 sealed interface MainStatus {
@@ -69,4 +70,14 @@ sealed interface MainAction {
     data class ImportBatchConfig(val configText: String) : MainAction
 
     data object LocateHandled : MainAction
+
+    // 4G VPN: IP rotation (engine in com.v2ray.ang.iprotator.IpRotationManager)
+    data class StartIpRotation(val connectXray: Boolean) : MainAction
+    data object StopIpRotation : MainAction
+    data object RefreshIpStatus : MainAction
+    data class UpdateIpRotationConfig(val config: IpRotationConfig) : MainAction
+    data object OpenAssistantSettings : MainAction
+    data object CheckRoot : MainAction
+    data object DismissIpRotationOutcome : MainAction
+    data class SetShareWifi(val enabled: Boolean) : MainAction
 }

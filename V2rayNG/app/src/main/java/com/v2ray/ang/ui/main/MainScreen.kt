@@ -1,18 +1,23 @@
 package com.v2ray.ang.ui.main
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,14 +30,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
-import com.v2ray.ang.ui.compose.LocalDarkTheme
 import com.v2ray.ang.ui.compose.QRCodeDialog
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+
+/** Bottom-navigation tabs of the 4G VPN main screen. */
+enum class MainTab(@DrawableRes val iconRes: Int, @StringRes val labelRes: Int) {
+    Home(R.drawable.ic_home_24dp, R.string.home_tab_home),
+    Servers(R.drawable.ic_dns_24dp, R.string.home_tab_servers),
+    Settings(R.drawable.ic_settings_24dp, R.string.home_tab_settings),
+}
 
 @Composable
 fun MainScreen(
@@ -43,15 +56,21 @@ fun MainScreen(
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
-    val isRunning = uiState.isRunning
-    val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
 
-    val isDarkTheme = LocalDarkTheme.current
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val rotationState by mainViewModel.ipRotationState.collectAsStateWithLifecycle()
+    val rotationConfig by mainViewModel.ipRotationConfig.collectAsStateWithLifecycle()
+    val sessionTraffic by mainViewModel.sessionTraffic.collectAsStateWithLifecycle()
+    val shareWifiEnabled by mainViewModel.shareWifiEnabled.collectAsStateWithLifecycle()
+    val selectedServerInfo by mainViewModel.selectedServerInfo.collectAsStateWithLifecycle()
+    val delayMillis = (uiState.status as? MainStatus.ConnectionTest)?.result?.delayMillis?.takeIf { it >= 0 }
+
+    var currentTab by rememberSaveable { mutableStateOf(MainTab.Home) }
+    BackHandler(enabled = currentTab != MainTab.Home) { currentTab = MainTab.Home }
+
     val scope = rememberCoroutineScope()
     var showSearch by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
@@ -137,21 +156,10 @@ fun MainScreen(
         QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            MainDrawerContent(
-                drawerState = drawerState,
-                onNavigate = { route ->
-                    scope.launch { drawerState.close() }
-                    onNavigate(route)
-                }
-            )
-        }
-    ) {
-        Scaffold(
-            contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
-            topBar = {
+    Scaffold(
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets,
+        topBar = {
+            if (currentTab == MainTab.Servers) {
                 MainTopBar(
                     isLoading = isLoading,
                     showSearch = showSearch,
@@ -166,7 +174,6 @@ fun MainScreen(
                         showSearch = false
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
-                    onMenuClick = { scope.launch { drawerState.open() } },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {
@@ -183,25 +190,51 @@ fun MainScreen(
                         }
                     }
                 )
-            },
-            bottomBar = {
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onAction
-                )
-            },
-            floatingActionButton = {},
-        ) { innerPadding ->
-            val layoutDirection = LocalLayoutDirection.current
+            }
+        },
+        bottomBar = {
+            NavigationBar {
+                MainTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentTab == tab,
+                        onClick = { currentTab = tab },
+                        icon = { Icon(painterResource(tab.iconRes), contentDescription = null) },
+                        label = { Text(stringResource(tab.labelRes)) }
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        val contentModifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+            .consumeWindowInsets(innerPadding)
 
-            if (groups.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
+        when (currentTab) {
+            MainTab.Home -> MainHomeTab(
+                rotation = rotationState,
+                config = rotationConfig,
+                isRunning = uiState.isRunning,
+                server = selectedServerInfo,
+                delayMillis = delayMillis,
+                traffic = sessionTraffic,
+                shareEnabled = shareWifiEnabled,
+                onAction = onAction,
+                onNavigate = onNavigate,
+                onOpenServers = { currentTab = MainTab.Servers },
+                modifier = contentModifier
+            )
+
+            MainTab.Settings -> MainSettingsTab(
+                rotationState = rotationState,
+                config = rotationConfig,
+                onAction = onAction,
+                onNavigate = onNavigate,
+                modifier = contentModifier
+            )
+
+            MainTab.Servers -> if (groups.isNotEmpty()) {
+                Column(modifier = contentModifier) {
                     if (groups.size > 1) {
                         GroupTabBar(
                             groups = groups,
@@ -252,12 +285,12 @@ fun MainScreen(
                                 start = 0.dp,
                                 top = 0.dp,
                                 end = 0.dp,
-                                bottom = 80.dp
+                                bottom = 16.dp
                             )
                         )
                     }
                 }
-            }
+            } else Unit
         }
     }
 }

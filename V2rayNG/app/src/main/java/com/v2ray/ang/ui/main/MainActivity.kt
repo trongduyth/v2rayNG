@@ -5,11 +5,14 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -17,6 +20,7 @@ import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
+import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
@@ -25,10 +29,14 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionInfoParser
+import com.v2ray.ang.iprotator.IpRotationManager
+import com.v2ray.ang.iprotator.IpRotationOutcome
+import com.v2ray.ang.iprotator.IpRotationState
 import com.v2ray.ang.ui.AboutActivity
 import com.v2ray.ang.ui.backup.BackupActivity
 import com.v2ray.ang.ui.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.checkupdate.CheckUpdateActivity
+import com.v2ray.ang.ui.iprotation.IpRangesActivity
 import com.v2ray.ang.ui.logcat.LogcatActivity
 import com.v2ray.ang.ui.perappproxy.PerAppProxyActivity
 import com.v2ray.ang.ui.routing.RoutingSettingActivity
@@ -64,6 +72,15 @@ class MainActivity : HelperBaseComponentActivity() {
             if (it.resultCode == RESULT_OK) startV2Ray()
         }
 
+    /** VPN consent requested before an IP rotation that connects Xray when the IP matches. */
+    private val requestVpnPermissionForRotation =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            if (it.resultCode == RESULT_OK) startIpRotation(connectXray = true)
+            else toast(R.string.home_vpn_permission_needed)
+        }
+
+    private var exitScheduled = false
+
     private val profileEditorLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode != RESULT_OK) return@registerForActivityResult
@@ -93,8 +110,10 @@ class MainActivity : HelperBaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        IpRotationManager.init(applicationContext)
         com.v2ray.ang.iprotator.DefaultServer.ensure(this)
         mainViewModel.onAction(MainAction.Initialize)
+        observeIpRotation()
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
@@ -119,6 +138,8 @@ class MainActivity : HelperBaseComponentActivity() {
                     is MainAction.ShareClipboard -> shareToClipboard(action.guid)
                     is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
                     is MainAction.OpenSubscriptionLink -> openSubscriptionLink(action.url)
+                    is MainAction.StartIpRotation -> handleStartIpRotation(action.connectXray)
+                    MainAction.OpenAssistantSettings -> IpRotationManager.openAssistantSettings(this)
                     else -> mainViewModel.onAction(action)
                 }
             },
@@ -147,8 +168,8 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private fun navigateTo(destination: MainDestination) {
         val intent = when (destination) {
-            MainDestination.IpRotator -> {
-                startActivity(Intent(this, com.v2ray.ang.iprotator.IpRotatorActivity::class.java))
+            MainDestination.IpRanges -> {
+                startActivity(Intent(this, IpRangesActivity::class.java))
                 return
             }
             MainDestination.ShareWifi -> {
@@ -173,6 +194,57 @@ class MainActivity : HelperBaseComponentActivity() {
             }
         }
         settingsActivityLauncher.launch(intent)
+    }
+
+    // ---------- 4G VPN: IP rotation ----------
+    private fun handleStartIpRotation(connectXray: Boolean) {
+        if (connectXray) {
+            if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
+                toast(R.string.home_outcome_no_server)
+                return
+            }
+            if (SettingsManager.isVpnMode()) {
+                val intent = VpnService.prepare(this)
+                if (intent != null) {
+                    requestVpnPermissionForRotation.launch(intent)
+                    return
+                }
+            }
+        }
+        startIpRotation(connectXray)
+    }
+
+    private fun startIpRotation(connectXray: Boolean) {
+        if (!IpRotationManager.start(this, connectXray)) toast(R.string.home_rotation_running)
+    }
+
+    /** Keeps the screen on while a run is active and closes the app after a match when configured. */
+    private fun observeIpRotation() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                IpRotationManager.state.collect { state -> onIpRotationState(state) }
+            }
+        }
+    }
+
+    private fun onIpRotationState(state: IpRotationState) {
+        if (state.running) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        if (state.outcome !is IpRotationOutcome.Matched || exitScheduled) return
+        if (!IpRotationManager.config.value.exitAppWhenDone) {
+            IpRotationManager.consumeOutcome()
+            return
+        }
+        exitScheduled = true
+        lifecycleScope.launch {
+            // Leave time for the match toast/beep and the core start request before closing.
+            delay(EXIT_AFTER_MATCH_MS)
+            IpRotationManager.consumeOutcome()
+            finishAndRemoveTask()
+        }
     }
 
     private fun handleFabAction() {
@@ -299,5 +371,9 @@ class MainActivity : HelperBaseComponentActivity() {
             return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private companion object {
+        const val EXIT_AFTER_MATCH_MS = 2_500L
     }
 }

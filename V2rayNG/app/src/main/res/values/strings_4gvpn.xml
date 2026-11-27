@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4G VPN: home tab, bottom navigation and shared labels (Vietnamese-only custom UI). -->
+<resources>
+    <string name="title_ip_ranges" translatable="false">Dải IP mục tiêu</string>
+
+    <string name="home_tab_home" translatable="false">Trang chính</string>
+    <string name="home_tab_servers" translatable="false">Máy chủ</string>
+    <string name="home_tab_settings" translatable="false">Cài đặt</string>
+    <string name="home_servers_title" translatable="false">Máy chủ Xray</string>
+
+    <string name="home_log" translatable="false">Nhật ký</string>
+    <string name="home_log_empty" translatable="false">Chưa có nhật ký.</string>
+    <string name="home_close" translatable="false">Đóng</string>
+
+    <string name="home_status_scanning" translatable="false">Đang dò IP</string>
+    <string name="home_status_connected" translatable="false">Đã kết nối</string>
+
+    <string name="home_ip_label_mobile" translatable="false">IP 4G hiện tại</string>
+    <string name="home_ip_label_public" translatable="false">IP public hiện tại</string>
+    <string name="home_ip_label_connected" translatable="false">IP 4G</string>
+    <string name="home_chip_out_of_range" translatable="false">Ngoài dải</string>
+    <string name="home_chip_match" translatable="false">Khớp %1$s</string>
+    <string name="home_chip_no_network" translatable="false">Chưa có IP</string>
+    <string name="home_targets_hint" translatable="false">Cần khớp 1 trong %1$d dải: %2$s</string>
+
+    <string name="home_start" translatable="false">BẮT ĐẦU</string>
+    <string name="home_start_cd" translatable="false">Bắt đầu dò IP</string>
+    <string name="home_start_desc_connect" translatable="false">Dò IP đến khi khớp dải, khớp xong tự bật Xray</string>
+    <string name="home_start_desc_scan_only" translatable="false">Dò IP đến khi khớp dải</string>
+
+    <string name="home_step" translatable="false">Bước %1$d</string>
+    <string name="home_step_scan" translatable="false">Dò IP</string>
+    <string name="home_step_xray" translatable="false">Xray</string>
+    <string name="home_step_scan_cd" translatable="false">Chỉ dò IP, không bật Xray</string>
+    <string name="home_step_xray_connect_cd" translatable="false">Bật Xray</string>
+    <string name="home_step_xray_disconnect_cd" translatable="false">Ngắt Xray</string>
+    <string name="home_scan_ready" translatable="false">Sẵn sàng · tối đa %1$d lần</string>
+    <string name="home_scan_ready_unlimited" translatable="false">Sẵn sàng · không giới hạn</string>
+    <string name="home_scan_running" translatable="false">Đang chạy</string>
+    <string name="home_scan_summary" translatable="false">%1$d IP khác nhau · %2$s</string>
+    <string name="home_xray_off" translatable="false">Chưa kết nối</string>
+    <string name="home_xray_on" translatable="false">Đã kết nối</string>
+    <string name="home_xray_waiting" translatable="false">Chờ IP khớp</string>
+    <string name="home_xray_skip" translatable="false">Không bật Xray</string>
+
+    <string name="home_server_label" translatable="false">Máy chủ Xray</string>
+    <string name="home_server_none" translatable="false">Chưa chọn máy chủ</string>
+    <string name="home_server_value" translatable="false">%1$s · %2$s</string>
+    <string name="home_server_cd" translatable="false">Mở danh sách máy chủ</string>
+
+    <string name="home_attempt" translatable="false">Lần %1$d / %2$d</string>
+    <string name="home_attempt_unlimited" translatable="false">Lần %1$d</string>
+    <string name="home_phase_checking" translatable="false">Đang kiểm tra…</string>
+    <string name="home_phase_off" translatable="false">Đang ngắt mạng…</string>
+    <string name="home_phase_wait" translatable="false">Chờ IP mới…</string>
+    <string name="home_phase_connect" translatable="false">Đang bật Xray…</string>
+
+    <string name="home_seen_title" translatable="false">IP đã gặp</string>
+    <string name="home_seen_match" translatable="false">khớp</string>
+    <string name="home_seen_out" translatable="false">ngoài dải</string>
+    <string name="home_seen_dup" translatable="false">trùng</string>
+    <string name="home_view_log" translatable="false">Xem nhật ký</string>
+    <string name="home_stop" translatable="false">DỪNG</string>
+
+    <string name="home_connected" translatable="false">ĐÃ KẾT NỐI</string>
+    <string name="home_found_after" translatable="false">Tìm thấy sau %1$d lần · %2$s</string>
+    <string name="home_duration_min_sec" translatable="false">%1$d phút %2$d giây</string>
+    <string name="home_duration_sec" translatable="false">%1$d giây</string>
+    <string name="home_download" translatable="false">Tải xuống</string>
+    <string name="home_upload" translatable="false">Tải lên</string>
+    <string name="home_delay" translatable="false">Độ trễ</string>
+    <string name="home_delay_cd" translatable="false">Đo lại độ trễ</string>
+    <string name="home_delay_value" translatable="false">%1$d ms</string>
+    <string name="home_data_used" translatable="false">Dữ liệu đã dùng trong phiên</string>
+    <string name="home_share_title" translatable="false">Chia sẻ cho máy khác</string>
+    <string name="home_share_on" translatable="false">namphuong.local:8080/p</string>
+    <string name="home_share_off" translatable="false">Đang tắt</string>
+    <string name="home_share_qr_cd" translatable="false">Mở mã QR và địa chỉ chia sẻ</string>
+    <string name="home_share_switch_cd" translatable="false">Chia sẻ Wi-Fi cho máy khác</string>
+    <string name="home_change_ip" translatable="false">Đổi IP khác</string>
+    <string name="home_disconnect" translatable="false">Ngắt Xray</string>
+
+    <string name="home_outcome_exhausted" translatable="false">Hết %1$d lần, chưa khớp. Đã gặp %2$d IP khác nhau.</string>
+    <string name="home_outcome_no_targets" translatable="false">Chưa có dải IP mục tiêu.</string>
+    <string name="home_outcome_not_assistant" translatable="false">App chưa là trợ lý kỹ thuật số mặc định nên chưa tự bật/tắt chế độ máy bay được.</string>
+    <string name="home_outcome_no_root" translatable="false">Không có quyền root. Hãy đổi sang cách trợ lý kỹ thuật số trong Cài đặt.</string>
+    <string name="home_outcome_no_server" translatable="false">Chưa chọn máy chủ Xray.</string>
+    <string name="home_outcome_error" translatable="false">Có lỗi khi dò IP, xem nhật ký.</string>
+    <string name="home_outcome_set_assistant" translatable="false">Đặt trợ lý</string>
+
+    <string name="home_vpn_permission_needed" translatable="false">Cần cho phép VPN để tự kết nối Xray.</string>
+    <string name="home_rotation_running" translatable="false">Đang dò IP, chờ xong hoặc bấm Dừng.</string>
+    <string name="home_root_ok" translatable="false">Có quyền root ✔</string>
+    <string name="home_root_none" translatable="false">Không có quyền root ✘</string>
+</resources>

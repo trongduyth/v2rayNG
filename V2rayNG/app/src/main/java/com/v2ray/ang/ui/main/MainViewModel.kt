@@ -18,7 +18,13 @@ import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.moveItem
+import com.v2ray.ang.handler.SessionTraffic
+import com.v2ray.ang.handler.SessionTrafficTracker
 import com.v2ray.ang.handler.SubscriptionInfoParser
+import com.v2ray.ang.iprotator.IpRotationConfig
+import com.v2ray.ang.iprotator.IpRotationManager
+import com.v2ray.ang.iprotator.IpRotationState
+import com.v2ray.ang.iprotator.ShareManager
 import com.v2ray.ang.ui.base.BaseViewModel
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
@@ -112,10 +118,24 @@ class MainViewModel(
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
+    // ---------- 4G VPN home (declared before init: service events may arrive immediately) ----------
+    val ipRotationState: StateFlow<IpRotationState> = IpRotationManager.state
+    val ipRotationConfig: StateFlow<IpRotationConfig> = IpRotationManager.config
+    private val _sessionTraffic = MutableStateFlow<SessionTraffic?>(null)
+    val sessionTraffic: StateFlow<SessionTraffic?> = _sessionTraffic.asStateFlow()
+    private val _shareWifiEnabled = MutableStateFlow(false)
+    val shareWifiEnabled: StateFlow<Boolean> = _shareWifiEnabled.asStateFlow()
+    private val _selectedServerInfo = MutableStateFlow<SelectedServerInfo?>(null)
+    val selectedServerInfo: StateFlow<SelectedServerInfo?> = _selectedServerInfo.asStateFlow()
+    private var sessionTrafficJob: Job? = null
+    private var selectedServerInfoJob: Job? = null
+
     // ---------- Service events ----------
     init {
         collectServiceEvents()
         setupGroupTab()
+        refreshSelectedServerInfo()
+        viewModelScope.launch(ioDispatcher) { _shareWifiEnabled.value = ShareManager.isEnabled() }
     }
 
     private fun collectServiceEvents() {
@@ -276,7 +296,10 @@ class MainViewModel(
     fun onAction(action: MainAction) {
         when (action) {
             MainAction.Initialize -> initialize()
-            MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
+            MainAction.RefreshGroups -> {
+                setupGroupTab(forceRefresh = true)
+                refreshSelectedServerInfo()
+            }
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
             MainAction.CancelTesting -> cancelAllPing()
@@ -302,6 +325,13 @@ class MainViewModel(
                 _uiState.update { it.copy(shareQRCodeBitmap = null) }
             }
 
+            MainAction.StopIpRotation -> IpRotationManager.stop()
+            MainAction.RefreshIpStatus -> IpRotationManager.refreshStatus(app)
+            is MainAction.UpdateIpRotationConfig -> IpRotationManager.updateConfig(action.config)
+            MainAction.DismissIpRotationOutcome -> IpRotationManager.consumeOutcome()
+            MainAction.CheckRoot -> checkRoot()
+            is MainAction.SetShareWifi -> setShareWifi(action.enabled)
+
             MainAction.ToggleService,
             MainAction.TestCurrentServer,
             MainAction.ImportQRcode,
@@ -313,7 +343,9 @@ class MainViewModel(
             is MainAction.EditServer,
             is MainAction.ShareClipboard,
             is MainAction.ShareFullContent,
-            is MainAction.OpenSubscriptionLink -> {
+            is MainAction.OpenSubscriptionLink,
+            is MainAction.StartIpRotation,
+            MainAction.OpenAssistantSettings -> {
                 // Handled by Activity via its onAction lambda
             }
         }
@@ -779,10 +811,55 @@ class MainViewModel(
     fun updateSelectedGuid(guid: String) {
         dataSource.setSelectServer(guid)
         _uiState.update { it.copy(selectedGuid = guid) }
+        refreshSelectedServerInfo()
     }
 
     fun refreshSelectedGuid() {
         _uiState.update { it.copy(selectedGuid = dataSource.getSelectServer()) }
+        refreshSelectedServerInfo()
+    }
+
+    // ---------- 4G VPN home ----------
+    private fun refreshSelectedServerInfo() {
+        selectedServerInfoJob?.cancel()
+        selectedServerInfoJob = viewModelScope.launch(ioDispatcher) {
+            val guid = dataSource.getSelectServer()
+            val profile = guid?.let { dataSource.decodeServerConfig(it) }
+            _selectedServerInfo.value = profile?.let {
+                SelectedServerInfo(name = it.remarks, typeLabel = it.configType.name)
+            }
+        }
+    }
+
+    private fun checkRoot() {
+        viewModelScope.launch {
+            val available = IpRotationManager.checkRoot()
+            if (available) toastSuccess(R.string.home_root_ok) else toastError(R.string.home_root_none)
+        }
+    }
+
+    private fun setShareWifi(enabled: Boolean) {
+        _shareWifiEnabled.value = enabled
+        viewModelScope.launch(ioDispatcher) {
+            // Restarts a running core so the LAN listener and PAC server follow the new setting.
+            ShareManager.setEnabled(app, enabled)
+        }
+    }
+
+    /** Samples this session's traffic once per second while the core runs. */
+    private fun trackSessionTraffic(running: Boolean) {
+        sessionTrafficJob?.cancel()
+        sessionTrafficJob = viewModelScope.launch(ioDispatcher) {
+            SessionTrafficTracker.onServiceRunning(running)
+            if (!running) {
+                _sessionTraffic.value = null
+                return@launch
+            }
+            while (true) {
+                _sessionTraffic.value = SessionTrafficTracker.sample()
+                delay(SESSION_TRAFFIC_INTERVAL_MS)
+            }
+        }
     }
 
     fun removeServerAndRefresh(guid: String) {
@@ -931,6 +1008,10 @@ class MainViewModel(
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
+        // Stopped: always clear the stored baseline; running: start sampling once.
+        if (!running || sessionTrafficJob == null || running != _uiState.value.isRunning) {
+            trackSessionTraffic(running)
+        }
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
@@ -948,6 +1029,7 @@ class MainViewModel(
         reloadJob?.cancel()
         filterJob?.cancel()
         cancelAllPing()
+        sessionTrafficJob?.cancel()
         dataSource.close()
         super.onCleared()
     }
@@ -965,5 +1047,6 @@ class MainViewModel(
 
     private companion object {
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
+        const val SESSION_TRAFFIC_INTERVAL_MS = 1_000L
     }
 }

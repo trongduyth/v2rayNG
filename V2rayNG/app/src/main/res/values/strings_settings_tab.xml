@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4G VPN: Settings tab and target IP ranges screen (Vietnamese-only custom UI). -->
+<resources>
+    <!-- Settings tab: groups -->
+    <string name="settab_group_scan" translatable="false">Dò IP</string>
+    <string name="settab_group_auto" translatable="false">Tự động</string>
+    <string name="settab_group_xray" translatable="false">Xray nâng cao</string>
+    <string name="settab_group_other" translatable="false">Khác</string>
+
+    <!-- Settings tab: target ranges row -->
+    <string name="settab_ranges_run" translatable="false">%1$s–%2$s</string>
+    <string name="settab_ranges_empty" translatable="false">Chưa có dải nào, chạm để thêm</string>
+    <string name="settab_summary_separator" translatable="false">" · "</string>
+    <string name="settab_summary_more" translatable="false">%1$s …</string>
+
+    <!-- Settings tab: IP source -->
+    <string name="settab_source_title" translatable="false">Loại IP cần dò</string>
+    <string name="settab_source_mobile" translatable="false">IP card 4G nội bộ</string>
+    <string name="settab_source_mobile_short" translatable="false">IP card 4G</string>
+    <string name="settab_source_public" translatable="false">IP public</string>
+    <string name="settab_source_mobile_summary" translatable="false">IP card 4G đọc được cả khi Xray đang chạy</string>
+    <string name="settab_source_public_summary" translatable="false">Phải tắt Xray mới đọc được IP public</string>
+
+    <!-- Settings tab: rotation mode -->
+    <string name="settab_mode_title" translatable="false">Cách đổi IP</string>
+    <string name="settab_mode_assist" translatable="false">Trợ lý – chế độ máy bay (không cần root)</string>
+    <string name="settab_mode_root_data" translatable="false">Root – tắt/bật dữ liệu</string>
+    <string name="settab_mode_root_airplane" translatable="false">Root – chế độ máy bay</string>
+    <string name="settab_mode_assist_short" translatable="false">Trợ lý – máy bay</string>
+    <string name="settab_mode_root_data_short" translatable="false">Root – dữ liệu</string>
+    <string name="settab_mode_root_airplane_short" translatable="false">Root – máy bay</string>
+    <string name="settab_assistant_ready" translatable="false">Đã đặt làm trợ lý mặc định ✓</string>
+    <string name="settab_assistant_not_ready" translatable="false">Chưa đặt app làm trợ lý mặc định nên chưa đổi IP được</string>
+    <string name="settab_assistant_set" translatable="false">Đặt app làm trợ lý kỹ thuật số mặc định</string>
+    <string name="settab_assistant_set_summary" translatable="false">Mở cài đặt ứng dụng mặc định của máy</string>
+    <string name="settab_mode_root_ok" translatable="false">Có quyền root ✓</string>
+    <string name="settab_mode_root_missing" translatable="false">Không có quyền root nên cách này không chạy được</string>
+    <string name="settab_mode_root_unknown" translatable="false">Cần quyền root, chưa kiểm tra</string>
+
+    <!-- Settings tab: timing -->
+    <string name="settab_timing_title" translatable="false">Thời gian</string>
+    <string name="settab_timing_summary" translatable="false">Tắt %1$d s · chờ %2$d s · tối đa %3$d lần</string>
+    <string name="settab_timing_summary_unlimited" translatable="false">Tắt %1$d s · chờ %2$d s · không giới hạn</string>
+    <string name="settab_timing_off_label" translatable="false">Thời gian tắt mạng (giây)</string>
+    <string name="settab_timing_wait_label" translatable="false">Thời gian chờ có IP mới (giây)</string>
+    <string name="settab_timing_max_label" translatable="false">Số lần thử tối đa (0 = không giới hạn)</string>
+    <string name="settab_timing_error_range" translatable="false">Nhập số từ %1$d đến %2$d</string>
+
+    <!-- Settings tab: automation -->
+    <string name="settab_auto_connect" translatable="false">Khớp IP thì bật Xray</string>
+    <string name="settab_auto_connect_summary" translatable="false">Dùng máy chủ đang chọn</string>
+    <string name="settab_auto_share" translatable="false">Bật Xray xong thì chia sẻ Wi-Fi</string>
+    <string name="settab_auto_share_summary" translatable="false">Cho máy khác dùng chung qua điểm phát</string>
+    <string name="settab_auto_exit" translatable="false">Xong việc thì đóng app</string>
+    <string name="settab_auto_exit_summary" translatable="false">Không để vòng dò chạy ngầm</string>
+
+    <!-- Settings tab: Wi-Fi sharing -->
+    <string name="settab_share_summary" translatable="false">Proxy cổng 10808 · PAC cổng 8080</string>
+    <string name="settab_share_value" translatable="false">Mã QR</string>
+
+    <!-- Settings tab: advanced Xray -->
+    <string name="settab_xray_settings" translatable="false">Thiết lập Xray</string>
+    <string name="settab_xray_settings_summary" translatable="false">Chế độ VPN/proxy, DNS, Mux, Fragment…</string>
+    <string name="settab_routing" translatable="false">Định tuyến</string>
+    <string name="settab_routing_summary" translatable="false">Quy tắc đi thẳng / qua máy chủ</string>
+    <string name="settab_per_app" translatable="false">Ứng dụng đi qua VPN</string>
+    <string name="settab_per_app_summary" translatable="false">Chọn app dùng hoặc bỏ qua VPN</string>
+    <string name="settab_subscriptions" translatable="false">Gói đăng ký</string>
+    <string name="settab_subscriptions_summary" translatable="false">Tự cập nhật danh sách máy chủ</string>
+    <string name="settab_logcat" translatable="false">Nhật ký Xray</string>
+
+    <!-- Settings tab: other -->
+    <string name="settab_root_title" translatable="false">Kiểm tra quyền root</string>
+    <string name="settab_root_summary" translatable="false">Chỉ cần khi đổi IP bằng root</string>
+    <string name="settab_root_unknown" translatable="false">Chưa kiểm tra</string>
+    <string name="settab_root_yes" translatable="false">Có root</string>
+    <string name="settab_root_no" translatable="false">Không có root</string>
+    <string name="settab_about" translatable="false">Giới thiệu</string>
+    <string name="settab_about_summary" translatable="false">4G VPN · lõi Xray, dựa trên v2rayNG</string>
+
+    <!-- Target IP ranges screen -->
+    <string name="ipranges_count" translatable="false">%1$d dải</string>
+    <string name="ipranges_help_two_example" translatable="false">10.30</string>
+    <string name="ipranges_help_two" translatable="false">= mọi IP 10.30.x.x</string>
+    <string name="ipranges_help_wildcard_example" translatable="false">113.22.*</string>
+    <string name="ipranges_help_wildcard" translatable="false">dùng dấu sao</string>
+    <string name="ipranges_help_prefix_example" translatable="false">171.</string>
+    <string name="ipranges_help_prefix" translatable="false">là tiền tố</string>
+    <string name="ipranges_help_exact_example" translatable="false">27.72.10.5</string>
+    <string name="ipranges_help_exact" translatable="false">đúng một IP</string>
+    <string name="ipranges_input_label" translatable="false">Thêm dải IP</string>
+    <string name="ipranges_input_hint" translatable="false">vd 10.122 hoặc 113.22.*</string>
+    <string name="ipranges_add" translatable="false">Thêm</string>
+    <string name="ipranges_error_empty" translatable="false">Nhập ít nhất một dải IP</string>
+    <string name="ipranges_error_invalid" translatable="false">Không hợp lệ: %1$s</string>
+    <string name="ipranges_error_duplicate" translatable="false">Dải này đã có trong danh sách</string>
+    <string name="ipranges_error_no_targets" translatable="false">Cần ít nhất một dải IP để lưu</string>
+    <string name="ipranges_run_title" translatable="false">%1$s – %2$s</string>
+    <string name="ipranges_run_title_gap" translatable="false">%1$s – %2$s (trừ %3$s)</string>
+    <string name="ipranges_group_other" translatable="false">Khác</string>
+    <string name="ipranges_empty" translatable="false">Chưa có dải IP nào. Thêm ở ô trên hoặc nạp lại mặc định.</string>
+    <string name="ipranges_remove" translatable="false">Xóa dải %1$s</string>
+    <string name="ipranges_reset" translatable="false">Nạp lại mặc định</string>
+    <string name="ipranges_save" translatable="false">Lưu</string>
+    <string name="ipranges_discard_title" translatable="false">Bỏ thay đổi?</string>
+    <string name="ipranges_discard_message" translatable="false">Danh sách dải IP đã sửa nhưng chưa lưu.</string>
+    <string name="ipranges_discard_confirm" translatable="false">Bỏ thay đổi</string>
+</resources>

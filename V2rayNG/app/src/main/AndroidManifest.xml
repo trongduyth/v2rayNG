@@ -374,23 +374,14 @@
             android:theme="@android:style/Theme.DeviceDefault"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
-        <!-- ===== Đổi IP 4G → V2Ray ===== -->
+        <!-- ===== 4G VPN: IP rotation (runs from the Home tab of MainActivity) ===== -->
         <activity
-            android:name=".iprotator.IpRotatorActivity"
-            android:exported="true"
-            android:label="Đổi IP 4G"
-            android:taskAffinity="com.v2ray.ang.iprotator"
-            android:theme="@android:style/Theme.DeviceDefault"
-            android:configChanges="orientation|screenSize|keyboardHidden">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:name=".ui.iprotation.IpRangesActivity"
+            android:exported="false" />
         <service
             android:name=".iprotator.AssistService"
             android:exported="true"
-            android:label="Đổi IP 4G"
+            android:label="@string/app_name"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
                 android:name="android.voice_interaction"
@@ -406,7 +397,7 @@
         <service
             android:name=".iprotator.AssistRecognitionService"
             android:exported="true"
-            android:label="Đổi IP 4G">
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
                 <category android:name="android.intent.category.DEFAULT" />

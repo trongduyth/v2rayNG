@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- IP rotation engine (IpRotationManager). Vietnamese-only fork strings. -->
+    <string name="iprot_mode_assist_airplane" translatable="false">trợ lý – máy bay</string>
+    <string name="iprot_mode_root_data" translatable="false">root – dữ liệu</string>
+    <string name="iprot_mode_root_airplane" translatable="false">root – máy bay</string>
+    <string name="iprot_ip_unavailable" translatable="false">không lấy được</string>
+
+    <string name="iprot_log_start" translatable="false">Bắt đầu. Mẫu: %1$s | %2$s</string>
+    <string name="iprot_log_no_targets" translatable="false">✘ Nhập IP mục tiêu trước.</string>
+    <string name="iprot_log_no_server" translatable="false">✘ Chưa chọn server. Thêm link vless:// và chọn server trước.</string>
+    <string name="iprot_log_not_assistant" translatable="false">✘ App chưa là trợ lý kỹ thuật số mặc định. Đặt app làm trợ lý kỹ thuật số mặc định (chọn “Đổi IP 4G”) rồi chạy lại.</string>
+    <string name="iprot_log_no_root" translatable="false">✘ Không có quyền root. Hãy dùng cách “Trợ lý kỹ thuật số”.</string>
+    <string name="iprot_log_initial_ip" translatable="false">IP ban đầu: %1$s</string>
+    <string name="iprot_log_xray_stopped" translatable="false">Đã ngắt V2Ray (nếu đang chạy) trước khi đổi IP</string>
+    <string name="iprot_log_attempt_cut" translatable="false">— Lần %1$d: ngắt mạng</string>
+    <string name="iprot_log_network_on" translatable="false">"   bật lại mạng"</string>
+    <string name="iprot_log_no_ip" translatable="false">"   ✘ không có mạng/IP sau %1$ds"</string>
+    <string name="iprot_log_ip" translatable="false">"   IP: %1$s"</string>
+    <string name="iprot_log_ip_duplicate" translatable="false">"   IP: %1$s (trùng)"</string>
+    <string name="iprot_log_assistant_lost" translatable="false">"   ✘ mất kết nối trợ lý – kiểm tra lại cài đặt trợ lý mặc định"</string>
+    <string name="iprot_log_network_restored" translatable="false">"   đã bật lại mạng trước khi dừng"</string>
+    <string name="iprot_log_matched" translatable="false">✔ KHỚP: %1$s (mẫu %2$s) sau %3$d lần.</string>
+    <string name="iprot_log_connecting" translatable="false">Đang kết nối V2Ray…</string>
+    <string name="iprot_log_share_enabled" translatable="false">Đã bật Chia sẻ Wi-Fi (cổng %1$d, PAC cổng %2$d)</string>
+    <string name="iprot_log_xray_start_failed" translatable="false">✘ Không bật được V2Ray – kiểm tra server đang chọn</string>
+    <string name="iprot_log_xray_start_error" translatable="false">✘ Lỗi bật V2Ray: %1$s</string>
+    <string name="iprot_log_exhausted" translatable="false">Hết %1$d lần, chưa khớp. Đã gặp %2$d IP khác nhau.</string>
+    <string name="iprot_log_user_stop" translatable="false">Người dùng dừng.</string>
+    <string name="iprot_log_error" translatable="false">Lỗi: %1$s</string>
+    <string name="iprot_log_root_ok" translatable="false">Có quyền root ✔</string>
+    <string name="iprot_log_root_missing" translatable="false">KHÔNG có root ✘ – app không tự tắt/bật 4G được.</string>
+    <string name="iprot_log_choose_assistant" translatable="false">Chọn Trợ lý kỹ thuật số → Đổi IP 4G</string>
+</resources>

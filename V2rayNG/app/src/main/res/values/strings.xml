@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG IP</string>
+    <string name="app_name" translatable="false">4G VPN</string>
     <string name="title_ip_rotator" translatable="false">Đổi IP 4G</string>
     <string name="title_share_wifi" translatable="false">Chia sẻ Wi-Fi</string>
     <string name="app_widget_name">Switch</string>

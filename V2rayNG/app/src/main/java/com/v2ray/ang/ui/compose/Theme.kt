@@ -12,6 +12,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -27,78 +28,79 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+// 4G VPN brand palette: blue accent on cool neutrals; green/amber status colors below.
 private val LightColor = lightColorScheme(
-    primary = Color(0xFF000000), // Black
+    primary = Color(0xFF1D6FD8), // Blue
     onPrimary = Color(0xFFFFFFFF), // White
-    primaryContainer = Color(0xFFE0E0E0), // Light Gray
-    onPrimaryContainer = Color(0xFF000000), // Black
-    secondary = Color(0xFFf97910), // Orange
+    primaryContainer = Color(0xFFDCEAFF), // Pale Blue
+    onPrimaryContainer = Color(0xFF0B2A52), // Navy
+    secondary = Color(0xFF1D6FD8), // Blue
     onSecondary = Color(0xFFFFFFFF), // White
-    secondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    onSecondaryContainer = Color(0xFF2B1700), // Dark Brown
-    tertiary = Color(0xFF009966), // Green
+    secondaryContainer = Color(0xFFDCEAFF), // Pale Blue
+    onSecondaryContainer = Color(0xFF0B2A52), // Navy
+    tertiary = Color(0xFF047857), // Green
     onTertiary = Color(0xFFFFFFFF), // White
-    tertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    onTertiaryContainer = Color(0xFF00201A), // Dark Teal
-    error = Color(0xFFBA1A1A), // Red
-    errorContainer = Color(0xFFFFDAD6), // Light Red
+    tertiaryContainer = Color(0xFFCDEFE1), // Light Green
+    onTertiaryContainer = Color(0xFF00281A), // Dark Green
+    error = Color(0xFFB91C1C), // Red
+    errorContainer = Color(0xFFFDE2E2), // Light Red
     onError = Color(0xFFFFFFFF), // White
-    onErrorContainer = Color(0xFF410002), // Dark Red
-    background = Color(0xFFFFFFFF), // White
-    onBackground = Color(0xFF1C1B1F), // Near Black
-    surface = Color(0xFFFFFFFF), // White
-    onSurface = Color(0xFF1C1B1F), // Near Black
-    surfaceVariant = Color(0xFFE7E0EC), // Light Purple Gray
-    onSurfaceVariant = Color(0xFF49454F), // Dark Gray
-    outline = Color(0xFF79747E), // Medium Gray
-    outlineVariant = Color(0xFFCAC4D0), // Light Gray
-    inverseSurface = Color(0xFF313033), // Dark Gray
-    inverseOnSurface = Color(0xFFF4EFF4), // Very Light Gray
-    inversePrimary = Color(0xFFC0C0C0), // Silver Gray
+    onErrorContainer = Color(0xFF450A0A), // Dark Red
+    background = Color(0xFFF6F8FA), // Cool White
+    onBackground = Color(0xFF111820), // Near Black
+    surface = Color(0xFFF6F8FA), // Cool White
+    onSurface = Color(0xFF111820), // Near Black
+    surfaceVariant = Color(0xFFE4EAF0), // Light Slate
+    onSurfaceVariant = Color(0xFF4E5B67), // Slate
+    outline = Color(0xFF8593A0), // Medium Slate
+    outlineVariant = Color(0xFFD5DDE5), // Light Slate
+    inverseSurface = Color(0xFF1E2731), // Dark Slate
+    inverseOnSurface = Color(0xFFE9EEF3), // Very Light Slate
+    inversePrimary = Color(0xFF7DB8FF), // Light Blue
     scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFF000000), // Black
+    surfaceTint = Color(0xFF1D6FD8), // Blue
     surfaceContainerLowest = Color(0xFFFFFFFF), // White
-    surfaceContainerLow = Color(0xFFF7F7F7), // Very Light Gray
-    surfaceContainer = Color(0xFFF1F1F1), // Light Gray
-    surfaceContainerHigh = Color(0xFFEBEBEB), // Light Gray
-    surfaceContainerHighest = Color(0xFFE5E5E5), // Light Gray
+    surfaceContainerLow = Color(0xFFF0F3F6), // Very Light Slate
+    surfaceContainer = Color(0xFFFFFFFF), // White (cards)
+    surfaceContainerHigh = Color(0xFFEEF2F6), // Light Slate
+    surfaceContainerHighest = Color(0xFFE4EAF0), // Light Slate
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFC0C0C0), // Silver Gray
-    onPrimary = Color(0xFF303030), // Dark Gray
-    primaryContainer = Color(0xFF474747), // Gray
-    onPrimaryContainer = Color(0xFFE0E0E0), // Light Gray
-    secondary = Color(0xFFf97910), // Orange
-    onSecondary = Color(0xFF4E2600), // Dark Brown
-    secondaryContainer = Color(0xFF6F3800), // Brown
-    onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF83D6B5), // Mint Green
-    onTertiary = Color(0xFF00382E), // Dark Teal
-    tertiaryContainer = Color(0xFF005143), // Teal
-    onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
-    error = Color(0xFFFFB4AB), // Light Red
-    errorContainer = Color(0xFF93000A), // Dark Red
-    onError = Color(0xFF690005), // Deep Red
-    onErrorContainer = Color(0xFFFFDAD6), // Light Red
-    background = Color(0xFF1C1B1F), // Near Black
-    onBackground = Color(0xFFE6E1E5), // Light Gray
-    surface = Color(0xFF1C1B1F), // Near Black
-    onSurface = Color(0xFFE6E1E5), // Light Gray
-    surfaceVariant = Color(0xFF49454F), // Dark Gray
-    onSurfaceVariant = Color(0xFFCAC4D0), // Light Gray
-    outline = Color(0xFF938F99), // Grayish Purple
-    outlineVariant = Color(0xFF49454F), // Dark Gray
-    inverseSurface = Color(0xFFE6E1E5), // Light Gray
-    inverseOnSurface = Color(0xFF1C1B1F), // Near Black
-    inversePrimary = Color(0xFF000000), // Black
+    primary = Color(0xFF4F9DFF), // Blue
+    onPrimary = Color(0xFF0B1A2E), // Navy
+    primaryContainer = Color(0xFF13233A), // Deep Blue
+    onPrimaryContainer = Color(0xFFCFE3FF), // Pale Blue
+    secondary = Color(0xFF4F9DFF), // Blue
+    onSecondary = Color(0xFF0B1A2E), // Navy
+    secondaryContainer = Color(0xFF13233A), // Deep Blue
+    onSecondaryContainer = Color(0xFFCFE3FF), // Pale Blue
+    tertiary = Color(0xFF34D399), // Mint Green
+    onTertiary = Color(0xFF06261A), // Dark Green
+    tertiaryContainer = Color(0xFF0F2A22), // Deep Green
+    onTertiaryContainer = Color(0xFFA7E9CF), // Light Green
+    error = Color(0xFFF7A8A8), // Light Red
+    errorContainer = Color(0xFF2A1618), // Deep Red
+    onError = Color(0xFF450A0A), // Dark Red
+    onErrorContainer = Color(0xFFFDE2E2), // Pale Red
+    background = Color(0xFF0E1318), // Near Black
+    onBackground = Color(0xFFE9EEF3), // Light Slate
+    surface = Color(0xFF0E1318), // Near Black
+    onSurface = Color(0xFFE9EEF3), // Light Slate
+    surfaceVariant = Color(0xFF1E2731), // Dark Slate
+    onSurfaceVariant = Color(0xFF9AA8B5), // Slate
+    outline = Color(0xFF56636F), // Medium Slate
+    outlineVariant = Color(0xFF26313C), // Dark Slate
+    inverseSurface = Color(0xFFE9EEF3), // Light Slate
+    inverseOnSurface = Color(0xFF0E1318), // Near Black
+    inversePrimary = Color(0xFF1D6FD8), // Blue
     scrim = Color(0xFF000000), // Black
-    surfaceTint = Color(0xFFC0C0C0), // Silver Gray
-    surfaceContainerLowest = Color(0xFF0F0F12), // Near Black
-    surfaceContainerLow = Color(0xFF1A191D), // Dark Gray
-    surfaceContainer = Color(0xFF1E1D21), // Dark Gray
-    surfaceContainerHigh = Color(0xFF282729), // Dark Gray
-    surfaceContainerHighest = Color(0xFF333234), // Dark Gray
+    surfaceTint = Color(0xFF4F9DFF), // Blue
+    surfaceContainerLowest = Color(0xFF0A0E12), // Black Slate
+    surfaceContainerLow = Color(0xFF121820), // Dark Slate
+    surfaceContainer = Color(0xFF161D24), // Dark Slate (cards)
+    surfaceContainerHigh = Color(0xFF1E2731), // Dark Slate
+    surfaceContainerHighest = Color(0xFF26313C), // Slate
 )
 
 // Semantic Colors
@@ -110,6 +112,19 @@ val colorFabInactiveLight = Color(0xFF9C9C9C) // Gray
 val colorFabInactiveDark = Color(0xFF646464) // Dark Gray
 val dividerColorLight = Color(0xFFE0E0E0) // Light Gray
 val dividerColorDark = Color(0xFF424242) // Dark Gray
+
+// 4G VPN status colors: matched/connected, scanning/out of range, stop/error
+@Composable
+@ReadOnlyComposable
+fun statusOkColor(): Color = if (LocalDarkTheme.current) Color(0xFF34D399) else Color(0xFF047857)
+
+@Composable
+@ReadOnlyComposable
+fun statusWarnColor(): Color = if (LocalDarkTheme.current) Color(0xFFFBBF24) else Color(0xFFB45309)
+
+@Composable
+@ReadOnlyComposable
+fun statusErrorColor(): Color = if (LocalDarkTheme.current) Color(0xFFF7A8A8) else Color(0xFFB91C1C)
 
 // Toast Colors 85%
 val toastNormalBgLight = Color(0xD9353A3E) // Dark Gray
@@ -127,7 +142,7 @@ object ThemeManager {
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     )
     val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
@@ -145,7 +160,7 @@ object ThemeManager {
         _themeMode.value =
             MmkvManager.decodeSettingsString(AppConfig.PREF_UI_MODE_NIGHT, "0") ?: "0"
         _dynamicColorEnabled.value =
-            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     }
 }
 

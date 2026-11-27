@@ -10,6 +10,7 @@ on:
     branches:
       - master
       - chia-se-wifi
+      - 4g-vpn
 
 permissions:
   contents: write
@@ -111,9 +112,19 @@ jobs:
     - name: Build APK
       env:
         DEFAULT_VLESS: ${{ secrets.DEFAULT_VLESS }}
+        # 4G VPN: increasing version + fixed release key, so a new build installs over the old one
+        BUILD_NUMBER: ${{ github.run_number }}
+        SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
+        if [ -n "$SIGNING_KEYSTORE_B64" ]; then
+          echo "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          export SIGNING_KEYSTORE="$RUNNER_TEMP/release.p12"
+        else
+          echo "::warning::No SIGNING_KEYSTORE_B64 secret: APK signed with a temporary debug key (cannot install over a previous build)"
+        fi
         chmod 755 gradlew
         ./gradlew assemblePlaystoreRelease
     
