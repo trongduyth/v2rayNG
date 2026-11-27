@@ -29,7 +29,7 @@
     <string name="settab_mode_assist_short" translatable="false">Trợ lý – máy bay</string>
     <string name="settab_mode_root_data_short" translatable="false">Root – dữ liệu</string>
     <string name="settab_mode_root_airplane_short" translatable="false">Root – máy bay</string>
-    <string name="settab_assistant_ready" translatable="false">Đã đặt làm trợ lý mặc định ✓</string>
+    <string name="settab_assistant_ready" translatable="false">✓ Đã là trợ lý mặc định</string>
     <string name="settab_assistant_not_ready" translatable="false">Chưa đặt app làm trợ lý mặc định nên chưa đổi IP được</string>
     <string name="settab_assistant_set" translatable="false">Đặt app làm trợ lý kỹ thuật số mặc định</string>
     <string name="settab_assistant_set_summary" translatable="false">Mở cài đặt ứng dụng mặc định của máy</string>

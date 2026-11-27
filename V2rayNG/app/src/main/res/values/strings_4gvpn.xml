@@ -64,6 +64,7 @@
 
     <string name="home_connected" translatable="false">ĐÃ KẾT NỐI</string>
     <string name="home_found_after" translatable="false">Tìm thấy sau %1$d lần · %2$s</string>
+    <string name="home_matched_already" translatable="false">IP đã khớp sẵn, không cần đổi</string>
     <string name="home_duration_min_sec" translatable="false">%1$d phút %2$d giây</string>
     <string name="home_duration_sec" translatable="false">%1$d giây</string>
     <string name="home_download" translatable="false">Tải xuống</string>
@@ -72,7 +73,7 @@
     <string name="home_delay_cd" translatable="false">Đo lại độ trễ</string>
     <string name="home_delay_value" translatable="false">%1$d ms</string>
     <string name="home_data_used" translatable="false">Dữ liệu đã dùng trong phiên</string>
-    <string name="home_share_title" translatable="false">Chia sẻ cho máy khác</string>
+    <string name="home_share_title" translatable="false">Chia sẻ Wi-Fi</string>
     <string name="home_share_on" translatable="false">namphuong.local:8080/p</string>
     <string name="home_share_off" translatable="false">Đang tắt</string>
     <string name="home_share_qr_cd" translatable="false">Mở mã QR và địa chỉ chia sẻ</string>

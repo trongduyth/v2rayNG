@@ -139,7 +139,7 @@ fun MainHomeTab(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         HomeHeader(mode = mode, onShowLog = { showLog = true })
         when (mode) {
@@ -164,14 +164,14 @@ private fun HomeHeader(mode: HomeMode, onShowLog: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp),
+            .height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(9.dp))
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
@@ -184,7 +184,8 @@ private fun HomeHeader(mode: HomeMode, onShowLog: () -> Unit) {
         }
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
@@ -229,13 +230,13 @@ private fun IdleContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 20.dp),
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         val accent = MaterialTheme.colorScheme.primary
         val startLabel = stringResource(R.string.home_start_cd)
-        HaloCircle(color = accent, diameter = 184) {
+        HaloCircle(color = accent, diameter = 128) {
             Surface(
                 onClick = { onAction(MainAction.StartIpRotation(connectXray = config.connectXrayOnMatch)) },
                 shape = CircleShape,
@@ -254,9 +255,9 @@ private fun IdleContent(
                         painterResource(R.drawable.ic_power_24dp),
                         contentDescription = null,
                         tint = accent,
-                        modifier = Modifier.size(46.dp)
+                        modifier = Modifier.size(34.dp)
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.home_start),
                         style = MaterialTheme.typography.titleMedium,
@@ -270,7 +271,7 @@ private fun IdleContent(
             text = stringResource(
                 if (config.connectXrayOnMatch) R.string.home_start_desc_connect else R.string.home_start_desc_scan_only
             ),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
@@ -318,7 +319,7 @@ private fun OutcomeBanner(outcome: IpRotationOutcome, onAction: (MainAction) -> 
     }
     val warn = statusWarnColor()
     HomeCard(borderColor = warn) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -354,9 +355,7 @@ private fun ScanningContent(
     val elapsed = formatElapsed((now - rotation.startedAtMillis).coerceAtLeast(0L))
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         ScanRing(rotation = rotation, color = warn)
@@ -385,7 +384,7 @@ private fun ScanningContent(
     )
 
     HomeCard {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 2.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.home_seen_title),
@@ -407,7 +406,7 @@ private fun ScanningContent(
         shape = RoundedCornerShape(14.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .height(48.dp)
     ) {
         Icon(painterResource(R.drawable.ic_stop_24dp), contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
@@ -421,9 +420,9 @@ private fun ScanRing(rotation: IpRotationState, color: Color) {
     val progress = if (rotation.maxAttempts > 0) {
         (rotation.attempt.toFloat() / rotation.maxAttempts).coerceIn(0.02f, 1f)
     } else null
-    Box(modifier = Modifier.size(216.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = Modifier.size(164.dp), contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val stroke = 10.dp.toPx()
+            val stroke = 8.dp.toPx()
             drawCircle(color = track, radius = size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
             if (progress != null) {
                 drawArc(
@@ -441,11 +440,11 @@ private fun ScanRing(rotation: IpRotationState, color: Color) {
             CircularProgressIndicator(
                 modifier = Modifier.fillMaxSize(),
                 color = color,
-                strokeWidth = 10.dp,
+                strokeWidth = 8.dp,
                 trackColor = Color.Transparent
             )
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = if (rotation.maxAttempts > 0) {
                     stringResource(R.string.home_attempt, rotation.attempt, rotation.maxAttempts)
@@ -459,7 +458,7 @@ private fun ScanRing(rotation: IpRotationState, color: Color) {
                 text = rotation.currentIp ?: "—",
                 fontFamily = MonoFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
+                fontSize = 18.sp,
                 maxLines = 1
             )
             IpChip(ip = rotation.currentIp, pattern = rotation.currentIpPattern)
@@ -485,7 +484,7 @@ private fun SeenIpRow(seen: SeenIp) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(34.dp)
+            .height(26.dp)
             .padding(end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -533,12 +532,10 @@ private fun ConnectedContent(
 ) {
     val ok = statusOkColor()
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        HaloCircle(color = ok, diameter = 156) {
+        HaloCircle(color = ok, diameter = 104) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -552,12 +549,12 @@ private fun ConnectedContent(
                     painterResource(R.drawable.ic_shield_check_24dp),
                     contentDescription = null,
                     tint = ok,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(26.dp)
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = stringResource(R.string.home_connected),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
@@ -565,7 +562,7 @@ private fun ConnectedContent(
                     Text(
                         text = formatClock((now - traffic.startedAtMillis).coerceAtLeast(0L)),
                         fontFamily = MonoFamily,
-                        fontSize = 14.sp,
+                        fontSize = 12.sp,
                         color = ok
                     )
                 }
@@ -579,7 +576,8 @@ private fun ConnectedContent(
         ip = rotation.currentIp,
         pattern = rotation.currentIpPattern,
         footer = lastMatch?.let {
-            stringResource(R.string.home_found_after, it.attempts, durationText(it.durationMillis))
+            if (it.attempts == 0) stringResource(R.string.home_matched_already)
+            else stringResource(R.string.home_found_after, it.attempts, durationText(it.durationMillis))
         }
     )
 
@@ -609,7 +607,7 @@ private fun ConnectedContent(
 
     HomeCard {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -624,7 +622,7 @@ private fun ConnectedContent(
                     text = traffic?.let { formatBytes(it.rxBytes + it.txBytes) } ?: "—",
                     fontFamily = MonoFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 16.sp
                 )
             }
             if (traffic != null) {
@@ -640,13 +638,18 @@ private fun ConnectedContent(
 
     HomeCard {
         Row(
-            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+            modifier = Modifier.padding(start = 14.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             IconBox(R.drawable.ic_wifi_24dp, MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.home_share_title), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.home_share_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     text = stringResource(if (shareEnabled) R.string.home_share_on else R.string.home_share_off),
                     fontFamily = if (shareEnabled) MonoFamily else null,
@@ -677,7 +680,7 @@ private fun ConnectedContent(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(52.dp)
+                .height(48.dp)
         ) {
             Icon(painterResource(R.drawable.ic_refresh_24dp), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
@@ -692,7 +695,7 @@ private fun ConnectedContent(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
                 .weight(1f)
-                .height(52.dp)
+                .height(48.dp)
         ) {
             Icon(painterResource(R.drawable.ic_power_24dp), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
@@ -721,7 +724,10 @@ private fun HomeCard(
 @Composable
 private fun IpCard(label: String, ip: String?, pattern: String?, footer: String?) {
     HomeCard {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = label,
@@ -735,7 +741,7 @@ private fun IpCard(label: String, ip: String?, pattern: String?, footer: String?
                 text = ip ?: "—",
                 fontFamily = MonoFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
+                fontSize = 24.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -786,11 +792,11 @@ private fun StatusPill(text: String, color: Color, dot: Boolean = false) {
 private fun HaloCircle(color: Color, diameter: Int, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size((diameter + 52).dp)
+            .size((diameter + 32).dp)
             .drawBehind {
                 val r = diameter.dp.toPx() / 2
-                drawCircle(color.copy(alpha = 0.05f), radius = r + 26.dp.toPx())
-                drawCircle(color.copy(alpha = 0.10f), radius = r + 12.dp.toPx())
+                drawCircle(color.copy(alpha = 0.05f), radius = r + 16.dp.toPx())
+                drawCircle(color.copy(alpha = 0.10f), radius = r + 8.dp.toPx())
             },
         contentAlignment = Alignment.Center
     ) {
@@ -859,7 +865,7 @@ private fun StepTile(
     val border = if (active) BorderStroke(1.5.dp, accent) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     val container = if (active) accent.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainer
     val body: @Composable () -> Unit = {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBox(iconRes, if (dimmed) MaterialTheme.colorScheme.outline else accent)
                 Spacer(Modifier.weight(1f))
@@ -872,7 +878,7 @@ private fun StepTile(
             Column {
                 Text(
                     model.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
                 )
@@ -900,12 +906,12 @@ private fun StepTile(
 private fun IconBox(@DrawableRes iconRes: Int, tint: Color) {
     Box(
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(32.dp)
+            .clip(RoundedCornerShape(9.dp))
             .background(tint.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(painterResource(iconRes), contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(painterResource(iconRes), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -922,7 +928,7 @@ private fun ServerRow(server: SelectedServerInfo?, delayMillis: Long?, onClick: 
             .semantics { contentDescription = label }
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -969,7 +975,10 @@ private fun StatTile(
     onClick: (() -> Unit)? = null,
 ) {
     val body: @Composable () -> Unit = {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(
                     painterResource(iconRes),
@@ -983,7 +992,7 @@ private fun StatTile(
                 value,
                 fontFamily = MonoFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
                 color = valueColor,
                 maxLines = 1
             )
