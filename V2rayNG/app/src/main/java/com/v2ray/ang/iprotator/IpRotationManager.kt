@@ -504,8 +504,38 @@ object IpRotationManager {
         return null
     }
 
-    /** IPv4 of the mobile data interface (rmnet / ccmni / pdp ...). */
-    private fun mobileInterfaceIp(): String? {
+    /**
+     * IPv4 of the mobile data interface. Phones often have several rmnet interfaces at once
+     * (internet + IMS/VoLTE, e.g. rmnet_data1 = 10.39.x.x and rmnet_data3 = 9.160.x.x), so the
+     * cellular network that carries INTERNET is asked first; the raw interface scan is a fallback.
+     */
+    private fun mobileInterfaceIp(): String? = cellularInternetIp() ?: scanMobileInterfaces()
+
+    /** IPv4 of the cellular network with INTERNET capability (validated one first). */
+    @Suppress("DEPRECATION")
+    private fun cellularInternetIp(): String? {
+        try {
+            val cm = appContext?.getSystemService(ConnectivityManager::class.java) ?: return null
+            val candidates = cm.allNetworks.mapNotNull { network ->
+                val caps = cm.getNetworkCapabilities(network) ?: return@mapNotNull null
+                if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return@mapNotNull null
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return@mapNotNull null
+                if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return@mapNotNull null
+                val ip = cm.getLinkProperties(network)?.linkAddresses
+                    ?.map { it.address }
+                    ?.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }
+                    ?.hostAddress ?: return@mapNotNull null
+                ip to caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            }
+            return (candidates.firstOrNull { it.second } ?: candidates.firstOrNull())?.first
+        } catch (e: Exception) {
+            LogUtil.w(AppConfig.TAG, "IpRotationManager: failed to read the cellular network address", e)
+        }
+        return null
+    }
+
+    /** Fallback: first IPv4 on an interface named rmnet / ccmni / pdp ... */
+    private fun scanMobileInterfaces(): String? {
         try {
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
             for (ni in interfaces.toList()) {
