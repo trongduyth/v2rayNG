@@ -28,10 +28,24 @@ object CoreConfigManager {
 
     //region get config function
 
+    /** How the domain of a proxy server becomes an IP in the built config. */
+    private enum class ServerAddressMode {
+        /** The core asks the current network's DNS servers itself, again while running. */
+        FOLLOW_DNS,
+
+        /** The IP known now goes into the DNS hosts; no trace of this phone's network DNS. */
+        PIN_HOSTS,
+
+        /** The IP known now replaces the domain in the outbound. */
+        INLINE_IP
+    }
+
     /**
      * Build the runtime configuration for normal startup.
+     *
+     * @param portable True when the config leaves this phone: DNS servers of its current network are useless elsewhere.
      */
-    fun getV2rayConfig(context: Context, guid: String): ConfigResult {
+    fun getV2rayConfig(context: Context, guid: String, portable: Boolean = false): ConfigResult {
         try {
             val configContext = CoreConfigContextBuilder.build(context, guid)
                 ?: return ConfigResult(
@@ -42,7 +56,8 @@ object CoreConfigManager {
             if (configContext.isCustom) {
                 return buildV2rayCustomConfig(configContext)
             }
-            return toConfigResult(configContext, buildUnifiedConfig(configContext))
+            val mode = if (portable) ServerAddressMode.PIN_HOSTS else ServerAddressMode.FOLLOW_DNS
+            return toConfigResult(configContext, buildUnifiedConfig(configContext, mode))
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to get V2ray config", e)
             return ConfigResult(
@@ -69,7 +84,7 @@ object CoreConfigManager {
             if (configContext.isCustom) {
                 return buildV2rayCustomConfig(configContext)
             }
-            val v2rayConfig = buildUnifiedConfig(configContext)
+            val v2rayConfig = buildUnifiedConfig(configContext, ServerAddressMode.INLINE_IP)
             postProcessForSpeedtest(v2rayConfig)
 
             return toConfigResult(configContext, v2rayConfig)
@@ -171,7 +186,7 @@ object CoreConfigManager {
      * The analyzed outbound plan is consumed in order and converted to concrete
      * outbounds before routing, DNS, and runtime extras are assembled.
      */
-    private fun buildUnifiedConfig(configContext: CoreConfigContext): V2rayConfig {
+    private fun buildUnifiedConfig(configContext: CoreConfigContext, addressMode: ServerAddressMode): V2rayConfig {
         require(configContext.resolvedOutbounds.isNotEmpty()) { "resolvedOutbounds must not be empty for a non-CUSTOM context" }
         val primaryResolvedOutbound = configContext.resolvedOutbounds.first()
 
@@ -230,7 +245,7 @@ object CoreConfigManager {
 
         applyObservability(v2rayConfig, balancerStrategies)
         applySpeedDisabled(v2rayConfig)
-        resolveOutboundDomainsToHosts(v2rayConfig)
+        resolveOutboundDomainsToHosts(v2rayConfig, addressMode)
 
         return v2rayConfig
     }
@@ -1074,16 +1089,30 @@ object CoreConfigManager {
 
 
     /**
-     * Resolve outbound domains to IPs and write resolved hosts to DNS map.
+     * Make the core dial outbound domains by IP.
+     *
+     * Domains that the current network's DNS servers resolve are left to the core ([ServerDnsConfig]), so a
+     * DDNS change is followed while running. For the others the resolved IPs are written to the DNS hosts.
      */
-    private fun resolveOutboundDomainsToHosts(v2rayConfig: V2rayConfig) {
+    private fun resolveOutboundDomainsToHosts(v2rayConfig: V2rayConfig, addressMode: ServerAddressMode) {
         if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, AppConfig.DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD) != "1") {
             return
         }
 
         val proxyOutboundList = v2rayConfig.getAllProxyOutbound()
+        if (addressMode == ServerAddressMode.INLINE_IP) {
+            for (item in proxyOutboundList) {
+                val domain = item.getServerAddress()?.takeIf { it.isNotEmpty() } ?: continue
+                val ip = ServerDnsCache.resolveForTest(domain) ?: continue
+                ServerDnsConfig.replaceAddress(item, domain, ip)
+            }
+            return
+        }
+
         val dns = v2rayConfig.dns ?: return
         val newHosts = dns.hosts?.toMutableMap() ?: mutableMapOf()
+        val liveDomains = linkedSetOf<String>()
+        var liveServers = emptyList<String>()
         val preferIpv6 = MmkvManager.decodeSettingsBool(AppConfig.PREF_PREFER_IPV6) == true
 
         for (item in proxyOutboundList) {
@@ -1092,7 +1121,7 @@ object CoreConfigManager {
                 continue
             }
 
-            if (newHosts.containsKey(domain)) {
+            if (newHosts.containsKey(domain) || domain in liveDomains) {
                 item.ensureSockopt().domainStrategy = "UseIP"
                 item.ensureSockopt().happyEyeballs = V2rayConfig.OutboundBean.StreamSettingsBean.HappyEyeballsBean(
                     prioritizeIPv6 = preferIpv6,
@@ -1101,16 +1130,19 @@ object CoreConfigManager {
                 continue
             }
 
-            val resolvedIps = ServerDnsCache.resolve(domain, preferIpv6)
-            if (resolvedIps.isNullOrEmpty()) {
-                continue
-            }
+            val resolution = ServerDnsCache.resolveWithServers(domain, preferIpv6) ?: continue
+            val resolvedIps = resolution.ips
 
             item.ensureSockopt().domainStrategy = "UseIP"
             item.ensureSockopt().happyEyeballs = V2rayConfig.OutboundBean.StreamSettingsBean.HappyEyeballsBean(
                 prioritizeIPv6 = preferIpv6,
                 interleave = 2
             )
+            if (addressMode == ServerAddressMode.FOLLOW_DNS && resolution.dnsServers.isNotEmpty()) {
+                liveDomains += domain
+                liveServers = resolution.dnsServers
+                continue
+            }
             newHosts[domain] = if (resolvedIps.size == 1) {
                 resolvedIps[0]
             } else {
@@ -1119,6 +1151,7 @@ object CoreConfigManager {
         }
 
         dns.hosts = newHosts
+        ServerDnsConfig.install(v2rayConfig, liveDomains.toList(), liveServers)
     }
 
     /**

@@ -49,7 +49,7 @@ class AngApplication : Application() {
         // Initialize theme state from MMKV
         ThemeManager.refresh()
 
-        // Remember server domain IPs while on Wi-Fi, for use on 4G
+        // Remember server domain IPs while on Wi-Fi, as a fallback when the carrier DNS does not answer on 4G
         ServerDnsCache.startWifiWatcher(this)
     }
 }

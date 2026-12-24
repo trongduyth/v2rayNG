@@ -340,7 +340,7 @@ data class V2rayConfig(
         val clientIp: String? = null,
         val disableCache: Boolean? = null,
         val queryStrategy: String? = null,
-        val enableParallelQuery: Boolean? = null,
+        var enableParallelQuery: Boolean? = null,
         val tag: String? = null
     ) {
         data class ServersBean(
@@ -352,6 +352,10 @@ data class V2rayConfig(
             val skipFallback: Boolean? = null,
             val finalQuery: Boolean? = null,
             val tag: String? = null,
+            val queryStrategy: String? = null,
+            val timeoutMs: Int? = null,
+            val serveStale: Boolean? = null,
+            val serveExpiredTTL: Int? = null,
         )
     }
 

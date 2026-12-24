@@ -111,7 +111,7 @@ jobs:
 
     - name: Build APK
       env:
-        DEFAULT_VLESS: ${{ secrets.DEFAULT_VLESS }}
+        # No embedded server: DEFAULT_VLESS is left unset on purpose, servers are added in the app
         # 4G VPN: increasing version + fixed release key, so a new build installs over the old one
         BUILD_NUMBER: ${{ github.run_number }}
         SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}

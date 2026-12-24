@@ -12,36 +12,77 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import java.net.Inet6Address
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
 /**
- * Remembers server domain -> IP resolved over Wi-Fi, for use on 4G where the carrier DNS
- * cannot resolve the server domain.
+ * Resolves server domains for the core config and remembers the result.
  *
- * - Wi-Fi present: resolve through the Wi-Fi network and save the result.
- * - Wi-Fi absent (4G): use the saved IP first; resolve live only if nothing is saved.
+ * - Wi-Fi or 4G: ask that network's own DNS servers ([NetworkDnsResolver]) and save the result.
+ * - No answer: system resolver on Wi-Fi, the saved IP on 4G.
  */
 object ServerDnsCache {
     private const val KEY_PREFIX = "server_dns_cache_"
 
-    fun resolve(host: String, ipv6Preferred: Boolean = false): List<String>? {
+    /**
+     * [dnsServers] are plain DNS servers just seen resolving the domain, which the core can keep asking
+     * while it runs; empty when only the [ips] are known to work.
+     */
+    class Resolution(val ips: List<String>, val dnsServers: List<String> = emptyList())
+
+    fun resolve(host: String, ipv6Preferred: Boolean = false): List<String>? =
+        resolveWithServers(host, ipv6Preferred)?.ips
+
+    fun resolveWithServers(host: String, ipv6Preferred: Boolean = false): Resolution? {
         if (Utils.isPureIpAddress(host)) return null
 
-        val wifi = findWifiNetwork()
+        val wifi = findNetwork(NetworkCapabilities.TRANSPORT_WIFI)
+        // NetworkDnsResolver only asks for IPv4.
+        if (!ipv6Preferred || wifi == null) {
+            askNetworkDns(host, wifi)?.let {
+                save(host, it.ips)
+                // Addresses scoped to an interface (fe80::1%wlan0) mean nothing to the core.
+                val servers = if (ipv6Preferred) emptyList() else it.servers.filter { server -> '%' !in server }
+                return Resolution(it.ips, servers)
+            }
+        }
         if (wifi != null) {
             lookup(host, ipv6Preferred) { wifi.getAllByName(it) }?.let {
                 save(host, it)
-                return it
+                return Resolution(it)
             }
         }
 
         val cached = load(host)
         if (wifi == null && cached != null) {
-            LogUtil.i(AppConfig.TAG, "DNS cache: $host -> ${cached.joinToString()} (saved on Wi-Fi)")
-            return cached
+            LogUtil.i(AppConfig.TAG, "DNS cache: $host -> ${cached.joinToString()} (saved)")
+            return Resolution(cached)
         }
 
-        return lookup(host, ipv6Preferred) { InetAddress.getAllByName(it) } ?: cached
+        return (lookup(host, ipv6Preferred) { InetAddress.getAllByName(it) } ?: cached)?.let { Resolution(it) }
+    }
+
+    private const val TEST_REUSE_MS = 10_000L
+
+    private class TestResult(val ip: String?, val atNanos: Long)
+
+    private val testResults = ConcurrentHashMap<String, TestResult>()
+
+    /**
+     * First IP of [host] for delay tests, null when unknown or [host] is an IP already. A test batch asks for the
+     * same few domains from many threads, so the result, failures included, is shared for a few seconds.
+     */
+    fun resolveForTest(host: String): String? {
+        val domain = HttpUtil.toIdnDomain(host)
+        return testResults.compute(domain) { _, last ->
+            val fresh = last != null && System.nanoTime() - last.atNanos < TEST_REUSE_MS * 1_000_000
+            if (fresh) {
+                last
+            } else {
+                val preferIpv6 = MmkvManager.decodeSettingsBool(AppConfig.PREF_PREFER_IPV6) == true
+                TestResult(resolve(domain, preferIpv6)?.firstOrNull(), System.nanoTime())
+            }
+        }?.ip
     }
 
     /** Resolve every saved server domain over Wi-Fi each time Wi-Fi connects. */
@@ -74,13 +115,19 @@ object ServerDnsCache {
         }
     }
 
-    private fun findWifiNetwork(): Network? {
+    private fun askNetworkDns(host: String, wifi: Network?): NetworkDnsResolver.Answer? {
+        val network = wifi ?: findNetwork(NetworkCapabilities.TRANSPORT_CELLULAR) ?: return null
+        val cm = AngApplication.application.getSystemService(ConnectivityManager::class.java) ?: return null
+        return NetworkDnsResolver.lookup(cm, network, host, remember = wifi == null)
+    }
+
+    private fun findNetwork(transport: Int): Network? {
         return try {
             val cm = AngApplication.application.getSystemService(ConnectivityManager::class.java) ?: return null
             @Suppress("DEPRECATION")
             cm.allNetworks.firstOrNull { n ->
                 val caps = cm.getNetworkCapabilities(n) ?: return@firstOrNull false
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                caps.hasTransport(transport)
                         && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                         && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             }
