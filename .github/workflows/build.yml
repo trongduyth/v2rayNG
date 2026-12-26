@@ -129,6 +129,7 @@ jobs:
         else
           echo "::warning::No SIGNING_KEYSTORE_B64 secret: APK signed with a temporary debug key (cannot install over a previous build)"
         fi
+        ./gradlew licenseFdroidReleaseReport -PNDK_VERSION="$NDK_VERSION"
         ./gradlew :app:assemblePlaystoreRelease -PNDK_VERSION="$NDK_VERSION"
 
     - name: Check native libraries in the APKs
