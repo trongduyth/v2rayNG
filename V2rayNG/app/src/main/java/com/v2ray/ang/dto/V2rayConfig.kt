@@ -435,6 +435,10 @@ data class V2rayConfig(
             val skipFallback: Boolean? = null,
             val finalQuery: Boolean? = null,
             val tag: String? = null,
+            val queryStrategy: String? = null,
+            val timeoutMs: Int? = null,
+            val serveStale: Boolean? = null,
+            val serveExpiredTTL: Int? = null,
         )
     }
 
