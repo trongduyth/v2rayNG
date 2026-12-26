@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - 4g-vpn-2.4.9
 
 permissions:
   contents: read
@@ -64,27 +65,35 @@ jobs:
       run: |
         cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
 
-    - name: Fetch AndroidLibXrayLite tag
-      run: |
-        pushd AndroidLibXrayLite
-        # The aar is downloaded from the release for this tag, so the submodule
-        # has to sit exactly on it. `--abbrev=0` fell back to the nearest older
-        # tag, shipping a core that did not match the submodule source.
-        if ! CURRENT_TAG=$(git describe --tags --exact-match 2>/dev/null); then
-          echo "::error::AndroidLibXrayLite is at $(git rev-parse --short HEAD), which is not a tagged release, so there is no aar that matches it. Tag and release it first."
-          exit 1
-        fi
-        echo "Current tag in this repo: $CURRENT_TAG"
-        echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
-        popd
+    # Upstream downloads a prebuilt libv2ray.aar. Its Xray-core refuses VLESS without TLS on public
+    # servers, so 4G VPN builds the same revision itself with that single check switched off.
+    - name: Compute libv2ray cache key
+      run: echo "LIBV2RAY_REV=$(git -C AndroidLibXrayLite rev-parse HEAD)" >> $GITHUB_ENV
 
-    - name: Download libv2ray
-      uses: robinraju/release-downloader@v1.13
+    - name: Restore cached libv2ray
+      id: cache-libv2ray
+      uses: actions/cache/restore@v6
       with:
-        repository: '2dust/AndroidLibXrayLite'
-        tag: ${{ env.CURRENT_TAG }}
-        fileName: 'libv2ray.aar'
-        out-file-path: V2rayNG/app/libs/
+        path: ${{ github.workspace }}/V2rayNG/app/libs/libv2ray.aar
+        key: libv2ray-${{ runner.os }}-${{ env.LIBV2RAY_REV }}-${{ hashFiles('build-libv2ray.sh', 'xray-patch/**') }}
+
+    - name: Setup Golang
+      if: steps.cache-libv2ray.outputs.cache-hit != 'true'
+      uses: actions/setup-go@v6
+      with:
+        go-version-file: 'AndroidLibXrayLite/go.mod'
+        cache: false
+
+    - name: Build libv2ray (patched Xray-core)
+      if: steps.cache-libv2ray.outputs.cache-hit != 'true'
+      run: bash build-libv2ray.sh
+
+    - name: Save libv2ray
+      if: steps.cache-libv2ray.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ github.workspace }}/V2rayNG/app/libs/libv2ray.aar
+        key: libv2ray-${{ runner.os }}-${{ env.LIBV2RAY_REV }}-${{ hashFiles('build-libv2ray.sh', 'xray-patch/**') }}
 
     - name: Setup Java
       uses: actions/setup-java@v6
@@ -92,21 +101,45 @@ jobs:
         distribution: 'temurin'
         java-version: '21'
 
-    - name: Decode Keystore
-      uses: timheuer/base64-to-file@v2.0.0
-      id: android_keystore
-      with:
-        fileName: "android_keystore.jks"
-        encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
-
-    - name: Build APK
+    - name: Unit tests
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
-        ./gradlew licenseFdroidReleaseReport -PNDK_VERSION="$NDK_VERSION"
-        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
-    
+        ./gradlew :app:testPlaystoreDebugUnitTest -PNDK_VERSION="$NDK_VERSION"
+
+    - name: Upload test report
+      if: ${{ failure() }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: test-report
+        path: ${{ github.workspace }}/V2rayNG/app/build/reports/tests
+
+    - name: Build APK
+      env:
+        # Increasing version + fixed release key, so a new build installs over the old one
+        BUILD_NUMBER: ${{ github.run_number }}
+        SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+      run: |
+        cd ${{ github.workspace }}/V2rayNG
+        if [ -n "$SIGNING_KEYSTORE_B64" ]; then
+          echo "$SIGNING_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          export SIGNING_KEYSTORE="$RUNNER_TEMP/release.p12"
+        else
+          echo "::warning::No SIGNING_KEYSTORE_B64 secret: APK signed with a temporary debug key (cannot install over a previous build)"
+        fi
+        ./gradlew :app:assemblePlaystoreRelease -PNDK_VERSION="$NDK_VERSION"
+
+    - name: Check native libraries in the APKs
+      run: |
+        for apk in V2rayNG/app/build/outputs/apk/playstore/release/*.apk; do
+          echo "$apk"
+          for lib in libgojni.so libhev-socks5-tunnel.so libhevsockstun.so; do
+            unzip -l "$apk" | grep -q "/$lib" || { echo "::error::$lib missing in $apk"; exit 1; }
+          done
+        done
+
     - name: Upload arm64-v8a APK
       uses: actions/upload-artifact@v7
       if: ${{  success() }}

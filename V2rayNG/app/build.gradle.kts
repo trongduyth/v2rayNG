@@ -20,11 +20,14 @@ android {
     ndkVersion = providers.gradleProperty("NDK_VERSION").getOrElse("30.0.16248370")
 
     defaultConfig {
-        applicationId = "com.v2ray.ang"
+        applicationId = "com.v2ray.ang.ip"
         minSdk = 24
         targetSdk = 37
-        versionCode = 769
-        versionName = "2.4.9"
+        // 4G VPN: CI passes BUILD_NUMBER (github.run_number) so every build is newer than the
+        // installed one and installs over it; local builds use 0.
+        val buildNumber = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 769 + buildNumber
+        versionName = "2.4.9.$buildNumber"
 
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
@@ -48,8 +51,25 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // 4G VPN: a fixed release key (GitHub Secrets -> SIGNING_KEYSTORE / SIGNING_PASSWORD) lets each
+    // build install over the previous one. Without it the build falls back to the runner's debug key,
+    // which changes every run.
+    val releaseKeystore = System.getenv("SIGNING_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = releaseKeystore
+                storeType = "pkcs12"
+                storePassword = System.getenv("SIGNING_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "4gvpn"
+                keyPassword = System.getenv("SIGNING_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -147,7 +167,7 @@ androidComponents {
             val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier ?: "universal"
             output.outputFileName.set(output.versionName.map { versionName ->
-                "v2rayNG_${versionName}${distributionSuffix}_${abi}.apk"
+                "4GVPN_${versionName}${distributionSuffix}_${abi}.apk"
             })
 
             val abiVersionCode = abiVersionCodes[abi] ?: return@forEach
