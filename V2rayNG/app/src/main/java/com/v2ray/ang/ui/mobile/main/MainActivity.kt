@@ -19,6 +19,7 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.QRCodeScanContract
+import com.v2ray.ang.ui.iprotation.IpRotationHost
 import com.v2ray.ang.ui.mobile.AboutActivity
 import com.v2ray.ang.ui.mobile.BackupActivity
 import com.v2ray.ang.ui.mobile.CheckUpdateActivity
@@ -124,7 +125,9 @@ open class MainActivity : HelperBaseComponentActivity() {
         onAction: (MainAction) -> Unit,
         onNavigate: (MainDestination) -> Unit
     ) {
-        MainScreen(mainViewModel, onAction, onNavigate)
+        IpRotationHost(mainViewModel, onAction) {
+            MainScreen(mainViewModel, onAction, onNavigate)
+        }
     }
 
     private fun handleMainAction(action: MainAction) {
